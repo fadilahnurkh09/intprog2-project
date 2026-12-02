@@ -172,22 +172,66 @@ export function getRecommendations(faceShape) {
 }
 
 // ---------------------------------------------------------------------------
-// Pemetaan model kacamata dari backend (field "style" di /recommendations)
-// ke frame SVG lokal dan ke nama aset/parameter Virtual Try-On di backend.
-//   svg     : id di FRAMES (untuk thumbnail cadangan & mode manual)
-//   tryOn   : nilai `glasses_style` untuk POST /try-on (null = belum ada aset di backend)
-//   asset   : nama file thumbnail di /assets/glasses/<asset>_test.png
+// 30 model kacamata dari backend (field "style" di /analyze & /recommendations).
+// Nilai style sama persis dengan kunci GLASSES_FILES di app/routes/try_on.py dan
+// nama file di backend: assets/glasses/catalog30/<style>.png
+//   STYLE_NAMES : nama tampilan
+//   SVG_FALLBACK: SVG lokal cadangan (hanya dipakai bila gambar dari backend gagal dimuat)
 // ---------------------------------------------------------------------------
-export const STYLE_MAP = {
-  rectangular: { svg: "rectangle", tryOn: "rectangular", asset: "rectangular" },
-  round: { svg: "round", tryOn: "round", asset: "round" },
-  "cat-eye": { svg: "cateye", tryOn: "cateye", asset: "cateye" },
-  aviator: { svg: "aviator", tryOn: "aviator", asset: "aviator" },
-  oval: { svg: "oval", tryOn: null, asset: null },
+export const STYLE_NAMES = {
+  "rectangular": "Rectangular",
+  "round": "Round",
+  "cateye": "Cat-Eye",
+  "aviator": "Aviator",
+  "oval": "Oval",
+  "wayfarer": "Wayfarer",
+  "browline": "Browline",
+  "browline-round": "Browline Round",
+  "butterfly": "Butterfly",
+  "clubmaster": "Clubmaster",
+  "d-frame": "D-Frame",
+  "double-bridge": "Double Bridge",
+  "flat-top": "Flat Top",
+  "geometric": "Geometric",
+  "hexagonal": "Hexagonal",
+  "keyhole-bridge": "Keyhole Bridge",
+  "narrow": "Narrow",
+  "octagonal": "Octagonal",
+  "oversized": "Oversized",
+  "panto": "Panto",
+  "rimless": "Rimless",
+  "semi-rimless": "Semi-Rimless",
+  "shield": "Shield",
+  "sport": "Sport",
+  "square": "Square",
+  "transparent": "Transparent",
+  "upswept": "Upswept",
+  "vintage": "Vintage",
+  "wire": "Wire",
+  "wraparound": "Wraparound"
 };
 
-export const STYLE_ORDER = ["rectangular", "round", "cat-eye", "aviator", "oval"];
+// Urutan chip di panel "Ganti model kacamata"
+export const STYLE_ORDER = Object.keys(STYLE_NAMES);
+
+const SVG_FALLBACK = {
+  rectangular: "rectangle",
+  cateye: "cateye",
+  round: "round",
+  aviator: "aviator",
+  oval: "oval",
+  wayfarer: "wayfarer",
+  browline: "browline",
+  geometric: "geometric",
+};
 
 export function styleInfo(style) {
-  return STYLE_MAP[style] || { svg: "round", tryOn: null, asset: null };
+  const known = !!STYLE_NAMES[style];
+  return {
+    name: STYLE_NAMES[style] || style,
+    kind: FRAMES[SVG_FALLBACK[style]]?.kind || "Eyeglasses / Sunglasses",
+    svg: SVG_FALLBACK[style] || "round",
+    tryOn: known ? style : null, // nilai `glasses_style` untuk POST /try-on
+    assetPath: known ? `catalog30/${style}.png` : null, // di /assets/glasses/
+  };
 }

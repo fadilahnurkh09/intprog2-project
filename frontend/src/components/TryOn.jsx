@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL, virtualTryOn } from "../api.js";
-import { FRAMES, STYLE_ORDER, frameDataUrl, styleInfo } from "../data/frames.js";
+import { STYLE_ORDER, frameDataUrl, styleInfo } from "../data/frames.js";
 import ManualTryOn from "./ManualTryOn.jsx";
 
 export function thumbSrc(style, color = "#1a1714") {
   const info = styleInfo(style);
-  return info.asset
-    ? `${API_URL}/assets/glasses/${info.asset}_test.png`
+  return info.assetPath
+    ? `${API_URL}/assets/glasses/${info.assetPath}`
     : frameDataUrl(info.svg, color);
 }
 
@@ -27,7 +27,7 @@ export function FrameThumb({ style, color }) {
 
 export default function TryOn({ photoFile, photoUrl, style, onStyle, recommended }) {
   const info = styleInfo(style);
-  const name = FRAMES[info.svg]?.name || style;
+  const name = info.name;
   const serverOk = !!info.tryOn;
 
   const [mode, setMode] = useState("server"); // server | manual
@@ -103,7 +103,7 @@ export default function TryOn({ photoFile, photoUrl, style, onStyle, recommended
               aria-pressed={s === style}
             >
               <FrameThumb style={s} />
-              <span>{FRAMES[styleInfo(s).svg].name}</span>
+              <span>{styleInfo(s).name}</span>
               {recommended.includes(s) && <i className="dot" title="Direkomendasikan" />}
             </button>
           ))}
