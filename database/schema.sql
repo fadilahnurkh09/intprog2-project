@@ -1,0 +1,160 @@
+-- FrameFit: skema database PostgreSQL (jalankan di pgAdmin > Query Tool pada database framefit_db)
+-- Aman dijalankan berulang kali.
+
+CREATE TABLE IF NOT EXISTS glasses (
+    id          SERIAL PRIMARY KEY,
+    style       VARCHAR(40)  NOT NULL UNIQUE,   -- sama dengan nama file catalog30/<style>.png
+    name        VARCHAR(80)  NOT NULL,
+    description TEXT         NOT NULL,
+    image_path  VARCHAR(120) NOT NULL,
+    is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS face_shape_frames (
+    face_shape VARCHAR(10) NOT NULL
+        CHECK (face_shape IN ('Heart','Oblong','Oval','Round','Square')),
+    glasses_id INTEGER     NOT NULL REFERENCES glasses(id) ON DELETE CASCADE,
+    priority   INTEGER     NOT NULL DEFAULT 100,   -- makin kecil makin diutamakan
+    PRIMARY KEY (face_shape, glasses_id)
+);
+
+CREATE TABLE IF NOT EXISTS prediction_logs (
+    id                 BIGSERIAL PRIMARY KEY,
+    face_shape         VARCHAR(10)  NOT NULL,
+    confidence         REAL         NOT NULL,
+    recommended_styles TEXT[]       NOT NULL DEFAULT '{}',
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_prediction_logs_created ON prediction_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_face_shape_frames_shape ON face_shape_frames (face_shape, priority);
+
+-- ---------------------------------------------------------------- data awal
+INSERT INTO glasses (id, style, name, description, image_path) VALUES
+    (1, 'rectangular', 'Rectangular Frame', 'Bingkai bersudut untuk memberi kesan wajah lebih tegas.', 'catalog30/rectangular.png'),
+    (2, 'round', 'Round Frame', 'Bingkai membulat untuk memberi kesan lebih lembut.', 'catalog30/round.png'),
+    (3, 'cateye', 'Cat-Eye Frame', 'Sudut bingkai terangkat untuk tampilan yang lebih tegas.', 'catalog30/cateye.png'),
+    (4, 'aviator', 'Aviator Frame', 'Bingkai bergaya aviator dengan bentuk lensa khas.', 'catalog30/aviator.png'),
+    (5, 'oval', 'Oval Frame', 'Bingkai oval dengan garis yang lebih lembut.', 'catalog30/oval.png'),
+    (6, 'wayfarer', 'Wayfarer Frame', 'Bingkai trapesium tebal yang klasik dan tegas.', 'catalog30/wayfarer.png'),
+    (7, 'browline', 'Browline Frame', 'Bagian atas tebal menonjolkan alis, kesan rapi dan klasik.', 'catalog30/browline.png'),
+    (8, 'browline-round', 'Browline Round Frame', 'Perpaduan garis alis tebal dengan lensa membulat.', 'catalog30/browline-round.png'),
+    (9, 'butterfly', 'Butterfly Frame', 'Bingkai besar melebar ke samping dengan sentuhan dramatis.', 'catalog30/butterfly.png'),
+    (10, 'clubmaster', 'Clubmaster Frame', 'Gaya retro dengan bagian atas tebal dan bawah ramping.', 'catalog30/clubmaster.png'),
+    (11, 'd-frame', 'D-Frame', 'Lensa berbentuk huruf D dengan sisi atas lurus.', 'catalog30/d-frame.png'),
+    (12, 'double-bridge', 'Double Bridge Frame', 'Dua jembatan hidung memberi kesan klasik ala aviator.', 'catalog30/double-bridge.png'),
+    (13, 'flat-top', 'Flat Top Frame', 'Garis atas datar dengan bagian bawah melengkung.', 'catalog30/flat-top.png'),
+    (14, 'geometric', 'Geometric Frame', 'Bentuk heksagonal bersudut untuk tampilan berani.', 'catalog30/geometric.png'),
+    (15, 'hexagonal', 'Hexagonal Frame', 'Lensa enam sisi yang modern dan berkarakter.', 'catalog30/hexagonal.png'),
+    (16, 'keyhole-bridge', 'Keyhole Bridge Frame', 'Jembatan hidung berbentuk lubang kunci bergaya vintage.', 'catalog30/keyhole-bridge.png'),
+    (17, 'narrow', 'Narrow Frame', 'Bingkai ramping dan sempit untuk kesan minimalis.', 'catalog30/narrow.png'),
+    (18, 'octagonal', 'Octagonal Frame', 'Lensa delapan sisi yang unik namun tetap rapi.', 'catalog30/octagonal.png'),
+    (19, 'oversized', 'Oversized Frame', 'Bingkai besar yang menonjol dan menutup area mata lebar.', 'catalog30/oversized.png'),
+    (20, 'panto', 'Panto Frame', 'Bentuk bulat dengan bagian atas sedikit rata.', 'catalog30/panto.png'),
+    (21, 'rimless', 'Rimless Frame', 'Tanpa rangka sehingga tampil ringan dan tidak mencolok.', 'catalog30/rimless.png'),
+    (22, 'semi-rimless', 'Semi-Rimless Frame', 'Rangka hanya di bagian atas, ringan dan profesional.', 'catalog30/semi-rimless.png'),
+    (23, 'shield', 'Shield Frame', 'Satu lensa lebar yang menutup kedua mata, gaya sporty.', 'catalog30/shield.png'),
+    (24, 'sport', 'Sport Frame', 'Bingkai ringan dan kokoh untuk aktivitas luar ruangan.', 'catalog30/sport.png'),
+    (25, 'square', 'Square Frame', 'Bingkai kotak yang memberi struktur pada wajah lembut.', 'catalog30/square.png'),
+    (26, 'transparent', 'Transparent Frame', 'Rangka bening yang tampil ringan dan modern.', 'catalog30/transparent.png'),
+    (27, 'upswept', 'Upswept Frame', 'Sudut luar terangkat untuk efek mengangkat wajah.', 'catalog30/upswept.png'),
+    (28, 'vintage', 'Vintage Frame', 'Gaya klasik retro yang berkarakter.', 'catalog30/vintage.png'),
+    (29, 'wire', 'Wire Frame', 'Rangka kawat tipis yang ringan dan elegan.', 'catalog30/wire.png'),
+    (30, 'wraparound', 'Wraparound Frame', 'Bingkai melengkung mengikuti kontur wajah.', 'catalog30/wraparound.png')
+ON CONFLICT (style) DO NOTHING;
+
+INSERT INTO face_shape_frames (face_shape, glasses_id, priority) VALUES
+    ('Oval', 1, 1),
+    ('Round', 1, 1),
+    ('Heart', 1, 1),
+    ('Square', 2, 2),
+    ('Oblong', 2, 2),
+    ('Oval', 2, 2),
+    ('Round', 3, 3),
+    ('Square', 3, 3),
+    ('Heart', 3, 3),
+    ('Heart', 4, 4),
+    ('Oblong', 4, 4),
+    ('Oval', 4, 4),
+    ('Square', 5, 5),
+    ('Oblong', 5, 5),
+    ('Heart', 5, 5),
+    ('Oval', 6, 6),
+    ('Round', 6, 6),
+    ('Oblong', 6, 6),
+    ('Oval', 7, 7),
+    ('Heart', 7, 7),
+    ('Round', 7, 7),
+    ('Oval', 8, 8),
+    ('Heart', 8, 8),
+    ('Square', 8, 8),
+    ('Oval', 9, 9),
+    ('Square', 9, 9),
+    ('Heart', 9, 9),
+    ('Oval', 10, 10),
+    ('Round', 10, 10),
+    ('Heart', 10, 10),
+    ('Round', 11, 11),
+    ('Oval', 11, 11),
+    ('Oblong', 11, 11),
+    ('Square', 12, 12),
+    ('Oval', 12, 12),
+    ('Oblong', 12, 12),
+    ('Oval', 13, 13),
+    ('Round', 13, 13),
+    ('Heart', 13, 13),
+    ('Oval', 14, 14),
+    ('Round', 14, 14),
+    ('Oblong', 14, 14),
+    ('Oval', 15, 15),
+    ('Round', 15, 15),
+    ('Oblong', 15, 15),
+    ('Round', 16, 16),
+    ('Oval', 16, 16),
+    ('Heart', 16, 16),
+    ('Round', 17, 17),
+    ('Square', 17, 17),
+    ('Heart', 17, 17),
+    ('Round', 18, 18),
+    ('Oval', 18, 18),
+    ('Oblong', 18, 18),
+    ('Oval', 19, 19),
+    ('Oblong', 19, 19),
+    ('Heart', 19, 19),
+    ('Square', 20, 20),
+    ('Heart', 20, 20),
+    ('Oblong', 20, 20),
+    ('Oval', 21, 21),
+    ('Square', 21, 21),
+    ('Heart', 21, 21),
+    ('Oval', 22, 22),
+    ('Heart', 22, 22),
+    ('Oblong', 22, 22),
+    ('Oblong', 23, 23),
+    ('Oval', 23, 23),
+    ('Square', 23, 23),
+    ('Oval', 24, 24),
+    ('Square', 24, 24),
+    ('Round', 24, 24),
+    ('Round', 25, 25),
+    ('Oval', 25, 25),
+    ('Oblong', 25, 25),
+    ('Oval', 26, 26),
+    ('Heart', 26, 26),
+    ('Round', 26, 26),
+    ('Round', 27, 27),
+    ('Square', 27, 27),
+    ('Heart', 27, 27),
+    ('Oval', 28, 28),
+    ('Heart', 28, 28),
+    ('Square', 28, 28),
+    ('Square', 29, 29),
+    ('Round', 29, 29),
+    ('Oval', 29, 29),
+    ('Oval', 30, 30),
+    ('Square', 30, 30),
+    ('Oblong', 30, 30)
+ON CONFLICT DO NOTHING;
+
+SELECT setval(pg_get_serial_sequence('glasses','id'), (SELECT MAX(id) FROM glasses));

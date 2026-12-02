@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL } from "../api.js";
-import { COLORS, FRAMES, frameDataUrl, styleInfo } from "../data/frames.js";
+import { COLORS, frameDataUrl, styleInfo } from "../data/frames.js";
 import { FIT_VERTICAL_ANCHOR, FIT_WIDTH_RATIO } from "../data/fit.js";
 import { detectEyeCorners } from "../faceLandmarks.js";
 
@@ -47,12 +47,12 @@ const cache = new Map();
 /** Gambar kacamata yang sama dengan server (PNG); SVG lokal hanya jika model belum punya PNG. */
 async function loadGlasses(style, color) {
   const info = styleInfo(style);
-  const key = info.asset ? `png:${info.asset}` : `svg:${info.svg}:${color}`;
+  const key = info.assetPath ? `png:${info.assetPath}` : `svg:${info.svg}:${color}`;
   if (cache.has(key)) return cache.get(key);
   let img;
-  if (info.asset) {
+  if (info.assetPath) {
     try {
-      img = await loadImage(`${API_URL}/assets/glasses/${info.asset}_test.png`, true);
+      img = await loadImage(`${API_URL}/assets/glasses/${info.assetPath}`, true);
     } catch {
       img = null;
     }
@@ -72,7 +72,7 @@ async function loadGlasses(style, color) {
 
 export default function ManualTryOn({ photoUrl, style, color, onColor }) {
   const info = styleInfo(style);
-  const name = FRAMES[info.svg]?.name || style;
+  const name = info.name;
 
   const canvasRef = useRef(null);
   const photoRef = useRef(null);

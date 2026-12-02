@@ -1,4 +1,4 @@
-import { FRAMES, styleInfo } from "../data/frames.js";
+import { styleInfo } from "../data/frames.js";
 import { FrameThumb } from "./TryOn.jsx";
 
 export default function FrameCatalog({ items, selected, onSelect }) {
@@ -27,7 +27,7 @@ export default function FrameCatalog({ items, selected, onSelect }) {
             {i === 0 && <span className="badge">Paling cocok</span>}
             <FrameThumb style={f.style} />
             <h3>{f.name}</h3>
-            <span className="kind">{FRAMES[styleInfo(f.style).svg]?.kind}</span>
+            <span className="kind">{styleInfo(f.style).kind}</span>
             <p>{f.description}</p>
           </button>
         ))}

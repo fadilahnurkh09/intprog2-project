@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 from app.auth import get_current_user
 
 from app.model import model, CLASS_NAMES
-from app.routes.recommend import GLASSES_CATALOG
+from app.db import log_prediction
+from app.routes.recommend import GLASSES_CATALOG, recommend_for
 from training.prepare_faces import Landmarker, crop_then_resize
 
 import base64
@@ -173,16 +174,14 @@ async def analyze(file: UploadFile = File(...)):
     face_shape = result["face_shape"]
 
     # Rekomendasi berdasarkan bentuk wajah
-    recommendations = [
-        {
-            "id": item["id"],
-            "name": item["name"],
-            "style": item["style"],
-            "description": item["description"],
-        }
-        for item in GLASSES_CATALOG
-        if face_shape in item["suitable_for"]
-    ]
+    recommendations = recommend_for(face_shape)
+
+    # Catat ke tabel prediction_logs (dilewati otomatis bila DB tidak aktif)
+    log_prediction(
+        face_shape,
+        result["confidence"],
+        [r["style"] for r in recommendations],
+    )
 
     return {
         "success": True,
@@ -200,9 +199,7 @@ async def analyze_full(file: UploadFile = File(...)):
 
     # 2. Samakan nama style rekomendasi
     # dengan aset Virtual Try-On backend
-    style_aliases = {
-        "cat-eye": "cateye",
-    }
+    style_aliases = {}
 
     # 3. Pilih rekomendasi pertama
     # yang aset kacamatanya tersedia
