@@ -56,9 +56,7 @@ async function request(path, { method = "GET", json, form, signal, auth = true, 
     res = await fetch(`${API_URL}${path}`, { method, headers, body, signal });
   } catch (err) {
     if (err.name === "AbortError") throw err;
-    throw new Error(
-      `Tidak bisa terhubung ke server (${API_URL}). Pastikan backend sudah berjalan dan kamu sedang online.`
-    );
+    throw new Error("Koneksi terputus. Periksa internet kamu lalu tekan Coba lagi — fotomu tetap tersimpan di halaman ini.");
   }
 
   if (!res.ok) {
@@ -69,7 +67,11 @@ async function request(path, { method = "GET", json, form, signal, auth = true, 
       /* bukan JSON */
     }
     if (res.status === 401 && auth) onUnauthorized();
-    throw new Error(detailToText(data?.detail, `Server mengembalikan error ${res.status}.`));
+    const fallback =
+      res.status >= 500
+        ? "Layanan sedang mengalami gangguan. Coba lagi beberapa saat lagi."
+        : "Permintaan tidak dapat diproses. Coba lagi.";
+    throw new Error(detailToText(data?.detail, fallback));
   }
   return expect === "blob" ? res.blob() : res.json();
 }

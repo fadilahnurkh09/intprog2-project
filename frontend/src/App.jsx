@@ -58,7 +58,7 @@ export default function App() {
       setFile(f);
       const data = await analyzeFace(f, ctrl.signal);
       setResult(data);
-      setStyle(data.recommendations?.[0]?.style || "round");
+      setStyle(null); // pengguna memilih sendiri frame yang ingin dicoba
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     } catch (e) {
       if (e.name !== "AbortError") setError(e.message);
@@ -151,13 +151,19 @@ export default function App() {
                   </div>
                 )}
 
-                {error && <div className="card error-card" role="alert"><h2>Analisis gagal</h2><p>{error}</p></div>}
+                {error && (
+                  <div className="card error-card" role="alert">
+                    <h2>Analisis gagal</h2>
+                    <p>{error}</p>
+                    <p className="muted small">Fotomu masih tersimpan di halaman ini.</p>
+                  </div>
+                )}
 
                 {result && (
                   <>
                     <Result photoUrl={photoUrl} result={result} />
                     <FrameCatalog items={recs} selected={style} onSelect={setStyle} />
-                    {style && file && (
+                    {file && (
                       <TryOn
                         photoFile={file}
                         photoUrl={photoUrl}

@@ -226,7 +226,7 @@ GLASSES_CATALOG = [
 
 # Jumlah maksimal rekomendasi per bentuk wajah (urutan = urutan di GLASSES_CATALOG).
 # Ubah angkanya, atau isi None untuk menampilkan SEMUA model yang cocok.
-MAX_RECOMMENDATIONS = 10
+MAX_RECOMMENDATIONS = 5  # User Manual: 3-5 rekomendasi per bentuk wajah
 
 
 def recommend_for(face_shape: str):

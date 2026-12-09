@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import CameraCapture from "./CameraCapture.jsx";
 
-const MAX_MB = 25; // foto besar dikecilkan otomatis sebelum diunggah (batas server 5 MB)
+const MAX_MB = 5; // sesuai User Manual & backend: maksimal 5 MB
 
 export default function Uploader({ onPick, busy }) {
   const inputRef = useRef(null);
@@ -12,12 +12,12 @@ export default function Uploader({ onPick, busy }) {
   function handleFile(file) {
     setLocalError("");
     if (!file) return;
-    if (!/^image\/(jpe?g|png|webp)$/i.test(file.type)) {
-      setLocalError("Format belum didukung. Gunakan foto JPG, PNG, atau WebP.");
+    if (!/^image\/(jpe?g|png)$/i.test(file.type)) {
+      setLocalError("Format belum didukung. Gunakan foto JPG atau PNG.");
       return;
     }
     if (file.size > MAX_MB * 1024 * 1024) {
-      setLocalError(`Ukuran foto maksimal ${MAX_MB} MB.`);
+      setLocalError(`Ukuran foto ${(file.size / 1024 / 1024).toFixed(1)} MB melebihi batas ${MAX_MB} MB. Pilih foto yang lebih kecil.`);
       return;
     }
     onPick(file);
@@ -57,7 +57,7 @@ export default function Uploader({ onPick, busy }) {
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png"
           hidden
           onChange={(e) => {
             handleFile(e.target.files?.[0]);
@@ -71,6 +71,7 @@ export default function Uploader({ onPick, busy }) {
         <li><b>Hadap lurus</b> ke kamera, rambut disisir ke belakang.</li>
         <li><b>Cahaya cukup</b>, tidak terlalu gelap atau menyilaukan.</li>
         <li><b>Tanpa kacamata</b>, masker, atau penutup wajah lain.</li>
+        <li>Format <b>JPG/PNG</b>, ukuran maksimal <b>5 MB</b>.</li>
       </ul>
 
       {cameraOpen && (

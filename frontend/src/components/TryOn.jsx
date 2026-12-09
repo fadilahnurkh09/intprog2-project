@@ -26,7 +26,7 @@ export function FrameThumb({ style, color }) {
 }
 
 export default function TryOn({ photoFile, photoUrl, style, onStyle, recommended }) {
-  const info = styleInfo(style);
+  const info = styleInfo(style || "round");
   const name = info.name;
   const serverOk = !!info.tryOn;
 
@@ -46,7 +46,7 @@ export default function TryOn({ photoFile, photoUrl, style, onStyle, recommended
   }, [photoFile]);
 
   useEffect(() => {
-    if (mode !== "server" || !serverOk) return;
+    if (!style || mode !== "server" || !serverOk) return;
     const cached = cache.current.get(info.tryOn);
     if (cached) {
       setState({ status: "ready", url: cached, error: "" });
@@ -83,7 +83,7 @@ export default function TryOn({ photoFile, photoUrl, style, onStyle, recommended
           <h2 id="tryon-title">Virtual Try-On</h2>
           <p className="muted">Pilih model kacamata, lalu lihat hasilnya di fotomu.</p>
         </div>
-        {serverOk && (
+        {style && serverOk && (
           <div className="seg" role="group" aria-label="Mode try-on">
             <button className={effectiveMode === "server" ? "on" : ""} onClick={() => setMode("server")}>Otomatis</button>
             <button className={effectiveMode === "manual" ? "on" : ""} onClick={() => setMode("manual")}>Atur manual</button>
@@ -111,7 +111,12 @@ export default function TryOn({ photoFile, photoUrl, style, onStyle, recommended
         <p className="muted small"><i className="dot inline" /> = direkomendasikan untuk bentuk wajahmu</p>
       </div>
 
-      {effectiveMode === "manual" ? (
+      {!style ? (
+        <div className="card tryon-empty">
+          <p>Pilih satu frame di daftar rekomendasi atau di atas untuk melihat hasilnya di fotomu.</p>
+          <button className="btn btn-primary" disabled>Unduh hasil</button>
+        </div>
+      ) : effectiveMode === "manual" ? (
         <>
           {!serverOk && (
             <p className="note-box">Model {name} belum punya aset di server, jadi dipasang di browser. Atur posisinya secara manual.</p>

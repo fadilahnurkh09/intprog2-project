@@ -26,6 +26,14 @@ export default function Result({ photoUrl, result }) {
           )}
         </div>
 
+        {(result.warnings || []).length > 0 && (
+          <ul className="warn-list" role="alert">
+            {result.warnings.map((w) => (
+              <li key={w.code}>⚠ {w.message}</li>
+            ))}
+          </ul>
+        )}
+
         <p className="tip"><b>Tips:</b> {shape.tip}</p>
       </div>
     </section>

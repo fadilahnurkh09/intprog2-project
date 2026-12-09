@@ -7,6 +7,7 @@ from PIL import Image, UnidentifiedImageError
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 
 from app.auth import get_current_user
+from app.quality import inspect_face, confidence_warning
 
 from app.model import model, CLASS_NAMES
 from app.db import log_prediction
@@ -40,7 +41,7 @@ async def predict(file: UploadFile = File(...)):
     ):
         raise HTTPException(
             status_code=400,
-            detail="File yang diupload harus berupa gambar."
+            detail="Format belum didukung. Gunakan foto JPG atau PNG."
         )
 
     try:
@@ -56,7 +57,7 @@ async def predict(file: UploadFile = File(...)):
         if len(image_bytes) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=413,
-                detail="Ukuran file maksimal 5 MB."
+                detail="Ukuran foto melebihi batas 5 MB. Pilih foto yang lebih kecil."
             )
 
         # 3. Buka dan validasi gambar
@@ -75,23 +76,18 @@ async def predict(file: UploadFile = File(...)):
         ):
             raise HTTPException(
                 status_code=400,
-                detail="File bukan gambar yang valid atau gambar rusak."
+                detail="File bukan foto yang valid atau fotonya rusak. Gunakan foto JPG atau PNG."
             )
 
-        # 4. Deteksi dan crop wajah
+        # 4. Deteksi, periksa kualitas, dan crop wajah
+        warnings = []
         try:
             detector = Landmarker(FACE_LANDMARKER_PATH)
 
             try:
-                face_box = detector.detect_box(original_image)
+                face_box, warnings = inspect_face(detector, original_image)
             finally:
                 detector.close()
-
-            if face_box is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Tidak ada wajah terdeteksi pada gambar."
-                )
 
             # Sama dengan preprocessing dataset training
             face_crop = crop_then_resize(
@@ -103,16 +99,22 @@ async def predict(file: UploadFile = File(...)):
         except HTTPException:
             raise
 
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail="Area wajah tidak valid untuk cropping."
-            )
+        except ValueError as exc:
+            if str(exc) == "many_faces":
+                detail = ("Terdeteksi lebih dari satu wajah. Unggah foto yang hanya "
+                          "berisi satu wajah.")
+            elif str(exc) == "no_face":
+                detail = ("Wajah tidak ditemukan pada foto. Unggah foto lain yang "
+                          "menampilkan wajahmu menghadap lurus ke kamera.")
+            else:
+                detail = ("Wajah pada foto tidak dapat dibaca. Coba foto lain dengan "
+                          "wajah terlihat utuh dan jelas.")
+            raise HTTPException(status_code=400, detail=detail)
 
         except Exception:
             raise HTTPException(
                 status_code=500,
-                detail="Terjadi kesalahan saat mendeteksi atau crop wajah."
+                detail="Wajah belum bisa diproses. Coba lagi atau gunakan foto lain."
             )
 
         # 5. Siapkan input MobileNetV2
@@ -132,7 +134,7 @@ async def predict(file: UploadFile = File(...)):
     except Exception:
         raise HTTPException(
             status_code=500,
-            detail="Terjadi kesalahan saat memproses file."
+            detail="Foto belum bisa diproses. Coba lagi atau gunakan foto lain."
         )
 
     # 6. Prediksi bentuk wajah
@@ -152,16 +154,21 @@ async def predict(file: UploadFile = File(...)):
 
         face_shape = CLASS_NAMES[predicted_index]
 
+        low = confidence_warning(confidence)
+        if low:
+            warnings = warnings + [low]
+
         return {
             "success": True,
             "face_shape": face_shape,
-            "confidence": round(confidence, 4)
+            "confidence": round(confidence, 4),
+            "warnings": warnings,
         }
 
     except Exception:
         raise HTTPException(
             status_code=500,
-            detail="Terjadi kesalahan saat model melakukan prediksi."
+            detail="Analisis belum bisa dilakukan saat ini. Coba lagi beberapa saat lagi."
         )
 
 
@@ -188,6 +195,7 @@ async def analyze(file: UploadFile = File(...)):
         "face_shape": face_shape,
         "confidence": result["confidence"],
         "recommendations": recommendations,
+        "warnings": result.get("warnings", []),
     }
 
 
@@ -256,6 +264,7 @@ async def analyze_full(file: UploadFile = File(...)):
         "face_shape": analysis["face_shape"],
         "confidence": analysis["confidence"],
         "recommendations": analysis["recommendations"],
+        "warnings": analysis.get("warnings", []),
         "selected_frame": {
             **selected_frame,
             "try_on_style": selected_style,

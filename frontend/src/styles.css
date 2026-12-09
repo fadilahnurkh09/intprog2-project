@@ -185,3 +185,12 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 16px 56px; }
 .note-box { background: color-mix(in srgb, var(--gold) 16%, var(--surface)); border-radius: 12px; padding: 10px 14px; font-size: .9rem; margin: 0; }
 .catalog .frame-card img { background: #fff; border-radius: 10px; padding: 4px; }
 .model-chip img { background: #fff; border-radius: 6px; }
+
+/* ---- hasil pengujian: peringatan kualitas foto, indikator sandi, state kosong try-on ---- */
+.warn-list { list-style: none; margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff4dc; color: #6b4a00; border: 1px solid #f0d48a; display: grid; gap: 6px; font-size: .92rem; }
+.pw-meter { display: flex; gap: 4px; margin-top: 6px; }
+.pw-meter i { flex: 1; height: 5px; border-radius: 3px; background: #ddd5cb; }
+.pw-meter.lv1 i:nth-child(1) { background: #d1495b; }
+.pw-meter.lv2 i:nth-child(-n+2) { background: #e8a33a; }
+.pw-meter.lv3 i { background: #3a9b5c; }
+.tryon-empty { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 20px; }

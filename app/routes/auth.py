@@ -18,6 +18,24 @@ def _clean_email(value: str) -> str:
     return value
 
 
+COMMON_PASSWORDS = {
+    "12345678", "123456789", "1234567890", "11111111", "00000000", "password",
+    "password1", "qwertyui", "qwerty123", "abcdefgh", "abc12345", "iloveyou",
+    "admin123", "kataSandi", "katasandi", "password123",
+}
+
+
+def password_problem(v: str):
+    """Aturan kata sandi: 8-128 karakter, ada huruf dan angka, bukan sandi umum."""
+    if not 8 <= len(v) <= 128:
+        return "Kata sandi harus 8–128 karakter."
+    if not any(c.isalpha() for c in v) or not any(c.isdigit() for c in v):
+        return "Kata sandi harus mengandung huruf dan angka."
+    if v.lower() in {c.lower() for c in COMMON_PASSWORDS} or len(set(v)) < 4:
+        return "Kata sandi terlalu mudah ditebak. Gunakan kombinasi yang lebih unik."
+    return None
+
+
 class RegisterRequest(BaseModel):
     name: str
     email: str
@@ -39,8 +57,9 @@ class RegisterRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def _password(cls, v: str) -> str:
-        if not 8 <= len(v) <= 128:
-            raise ValueError("Kata sandi harus 8–128 karakter.")
+        problem = password_problem(v)
+        if problem:
+            raise ValueError(problem)
         return v
 
 
